@@ -404,17 +404,21 @@ const eliminarSlot = async (client, slotId) => {
  * una referencia en reserva_slot.
  */
 const tieneRelacionReserva = async (client, slotId) => {
-	const query = `
+  const query = `
     SELECT EXISTS (
       SELECT 1
       FROM reserva_slot rs
+      INNER JOIN reserva r
+        ON r.id = rs.reserva_id
       WHERE rs.slot_id = $1
+        AND rs.activo = TRUE
+        AND r.estado IN ('PENDIENTE', 'CONFIRMADA')
     ) AS tiene_reserva
   `;
 
-	const { rows } = await client.query(query, [slotId]);
+  const { rows } = await client.query(query, [slotId]);
 
-	return rows[0]?.tiene_reserva === true;
+  return rows[0]?.tiene_reserva === true;
 };
 
 // =====================================================

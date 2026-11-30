@@ -957,7 +957,16 @@ async function getReservaCompletaCliente(client, reservaId, clienteId) {
       p.slug AS profesional_slug,
       p.foto AS profesional_foto,
       p.pago_qr AS profesional_pago_qr,
+      p.descripcion AS profesional_descripcion,
+      p.lema AS profesional_lema,
+      p.fecha_trabajo AS profesional_fecha_trabajo,
+
       per.nombre AS profesional_nombre,
+      per.telefono AS profesional_telefono,
+      COALESCE(
+        tipos.lista,
+        '[]'::json
+      ) AS profesional_tipos,
 
       -- NEGOCIO
       n.id AS negocio_id,
@@ -1027,6 +1036,17 @@ async function getReservaCompletaCliente(client, reservaId, clienteId) {
         ON c.id = sc.condicion_id
       WHERE sc.servicio_id = s.id
     ) condiciones ON TRUE
+
+    -- TIPOS DE PROFESIONAL
+    LEFT JOIN LATERAL (
+      SELECT
+        json_agg(tp.nombre ORDER BY tp.nombre) AS lista
+      FROM profesional_tipo_profesional ptp
+      INNER JOIN tipo_profesional tp
+        ON tp.id = ptp.tipo_profesional_id
+      WHERE ptp.profesional_id = p.id
+        AND tp.activo = TRUE
+    ) tipos ON TRUE
 
     WHERE r.id = $1
       AND r.cliente_id = $2
@@ -1118,12 +1138,18 @@ async function getReservaCompletaCliente(client, reservaId, clienteId) {
 		},
 
 		profesional: {
-			id: Number(row.profesional_id),
-			nombre: row.profesional_nombre,
-			slug: row.profesional_slug,
-			foto: row.profesional_foto,
-			pago_qr: row.profesional_pago_qr,
-		},
+      id: Number(row.profesional_id),
+      nombre: row.profesional_nombre,
+      slug: row.profesional_slug,
+      foto: row.profesional_foto,
+      pago_qr: row.profesional_pago_qr,
+      telefono: row.profesional_telefono,
+      descripcion: row.profesional_descripcion,
+      lema: row.profesional_lema,
+      fecha_trabajo: row.profesional_fecha_trabajo,
+
+      tipos: row.profesional_tipos ?? [],
+    },
 
 		negocio: {
 			id: row.negocio_id == null ? null : Number(row.negocio_id),
