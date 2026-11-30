@@ -474,7 +474,7 @@ const saveSlots = async (profesionalId, slots) => {
 		}
 
 		// =====================================================
-		// 6. IDENTIFICAR Y VALIDAR SLOTS QUE DESAPARECEN
+		// 6. IDENTIFICAR SLOTS QUE DESAPARECEN
 		// =====================================================
 
 		const slotsAEliminar = [];
@@ -491,12 +491,10 @@ const saveSlots = async (profesionalId, slots) => {
 				slotId,
 			);
 
+			// Si tiene alguna reserva vinculada, conservarlo para el historial
+			// y continuar con la creación de los nuevos slots.
 			if (tieneReserva) {
-				const error = new Error(
-					`No se puede cambiar la distribución porque el horario ${slotActual.hora_inicio}-${slotActual.hora_fin} tiene reservas vinculadas. Resuelve esas reservas antes de modificar la duración.`,
-				);
-				error.status = 409;
-				throw error;
+				continue;
 			}
 
 			if (slotActual.slot_estado === "OCUPADO") {
