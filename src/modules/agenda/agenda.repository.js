@@ -196,6 +196,18 @@ const getAgendaByFecha = async (client, negocioId, profesionalId, fecha) => {
     WHERE pn.negocio_id = $1
       AND pn.profesional_id = $2
       AND pn.estado = 'HABILITADO'
+      AND (
+        r.id IS NOT NULL
+        OR b.id IS NOT NULL
+        OR NOT EXISTS (
+          SELECT 1
+          FROM slot s2
+          WHERE s2.horario_profesional_id = s.horario_profesional_id
+            AND s2.id <> s.id
+            AND s2.hora_inicio = s.hora_inicio
+            AND s2.duracion < s.duracion
+        )
+      )
 
     ORDER BY
       p.id ASC,
