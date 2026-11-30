@@ -12,7 +12,11 @@ const { configurarSocketIO } = require("./utils/socket");
 
 const io = new Server(httpServer, {
 	cors: {
-		origin: ["http://localhost:5173", "https://pia-test.emsofe.com"],
+		origin: [
+			"http://localhost:5173",
+			"https://pia-test.emsofe.com",
+			"https://localhost",
+		],
 	},
 });
 
