@@ -781,10 +781,12 @@ const getServiciosPublicados = async (filtros = {}) => {
 		${sqlBase}
 		
 		ORDER BY
-				${ordenPrioridad}
-				s.nombre ASC,
-				n.nombre ASC,
-				s.id DESC
+			${ordenPrioridad}
+			COALESCE(calificaciones.rating, 0) DESC,
+			COALESCE(calificaciones.resenas, 0) DESC,
+			s.nombre ASC,
+			n.nombre ASC,
+			s.id DESC
 
 		LIMIT $${parametrosOrden.length + 1}
 		OFFSET $${parametrosOrden.length + 2}
