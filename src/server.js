@@ -6,10 +6,10 @@ const { port } = require("./config/env");
 const { verificarToken } = require("./utils/jwt");
 const pool = require("./database/pool");
 
+const comprobanteService = require("./modules/comprobante/comprobante.service");
+
 const httpServer = http.createServer(app);
-
 const { configurarSocketIO } = require("./utils/socket");
-
 const io = new Server(httpServer, {
 	cors: {
 		origin: [
@@ -19,13 +19,26 @@ const io = new Server(httpServer, {
 		],
 	},
 });
-
 configurarSocketIO(io);
+
+// ============================================================
+// APROBACIÓN AUTOMÁTICA DE COMPROBANTES
+// ============================================================
+const ejecutarAprobacionAutomatica = async () => {
+  try {
+    await comprobanteService.autoApproveExpiredVouchers();
+  } catch (error) {
+    console.error("No se pudo ejecutar la aprobación automática:", error);
+  }
+};
+
+// Ejecutar al iniciar y luego cada minuto.
+ejecutarAprobacionAutomatica();
+setInterval(ejecutarAprobacionAutomatica, 60 * 100);
 
 // ============================================================
 // AUTENTICAR PROFESIONALES Y CLIENTES
 // ============================================================
-
 io.use(async (socket, next) => {
 	try {
 		const token = socket.handshake.auth?.token;

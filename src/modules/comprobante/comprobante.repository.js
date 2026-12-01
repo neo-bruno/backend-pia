@@ -81,8 +81,8 @@ async function getPendingVouchers() {
 /**
  * Obtiene un comprobante específico con toda su información.
  */
-async function getVoucherById(comprobanteId) {
-	const result = await pool.query(
+async function getVoucherById(comprobanteId, db = pool) {
+	const result = await db.query(
 		`
     SELECT
       c.id AS comprobante_id,
@@ -157,6 +157,36 @@ async function getVoucherById(comprobanteId) {
 	return result.rows[0] || null;
 }
 
+async function getVouchersForAutoApproval(client) {
+	const result = await client.query(`
+    SELECT
+      c.id AS comprobante_id,
+      m.id AS membresia_id,
+      pn.id AS profesional_negocio_id,
+      pr.id AS profesional_id,
+      n.id AS negocio_id
+    FROM comprobante c
+    INNER JOIN pago p
+      ON p.id = c.pago_id
+    INNER JOIN membresia m
+      ON m.id = p.membresia_id
+    INNER JOIN profesional_negocio pn
+      ON pn.id = m.profesional_negocio_id
+    INNER JOIN negocio n
+      ON n.id = pn.negocio_id
+    INNER JOIN profesional pr
+      ON pr.id = pn.profesional_id
+    WHERE
+      c.estado = 'PENDIENTE'
+      AND c.created_at <= CURRENT_TIMESTAMP - INTERVAL '6 seconds'
+    ORDER BY c.created_at
+    LIMIT 50
+    FOR UPDATE OF c SKIP LOCKED
+  `);
+
+	return result.rows;
+}
+
 /**
  * Obtiene la gerencia activa.
  */
@@ -177,7 +207,7 @@ async function getActiveManagement(client) {
  * relacionadas con la membresía.
  */
 async function acceptVoucher(client, comprobante) {
-	await client.query(
+	const result = await client.query(
 		`
     UPDATE comprobante
     SET
@@ -186,6 +216,7 @@ async function acceptVoucher(client, comprobante) {
       validado_por_gerencia_id = $2,
       fecha_validacion = CURRENT_TIMESTAMP
     WHERE id = $3
+      AND estado = 'PENDIENTE'
     `,
 		[
 			comprobante.observacion || null,
@@ -193,6 +224,10 @@ async function acceptVoucher(client, comprobante) {
 			comprobante.comprobanteId,
 		],
 	);
+
+  if (result.rowCount !== 1) {
+    throw new Error("El comprobante ya no está pendiente de aprobación");
+  }
 
 	await client.query(
 		`
@@ -259,4 +294,6 @@ module.exports = {
 	getActiveManagement,
 	acceptVoucher,
 	rejectVoucher,
+
+	getVouchersForAutoApproval,
 };

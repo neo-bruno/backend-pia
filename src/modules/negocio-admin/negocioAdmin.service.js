@@ -286,7 +286,11 @@ async function generarNuevoCodigo(usuarioId) {
 	const id = validarId(usuarioId, "usuario autenticado");
 
 	// Obtener el negocio del administrador autenticado
-	const negocio = await repository.getNegocioByUsuarioId(id);
+	console.log("usuarioId recibido:", id);
+
+const negocio = await repository.getNegocioByUsuarioId(id);
+
+console.log("negocio encontrado:", negocio);
 
 	if (!negocio) {
 		throw crearError(
